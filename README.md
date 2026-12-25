@@ -47,7 +47,8 @@ Tag mit drei Regeln kostet 1,5 bis 3 ms; der größte Fall komplett unter 2 s).
 | **Was macht der Vorrang?** | Bei 60 % Quote warten Termininhaber **1,1 min**, Lkw ohne Termin **21,7 min**; das Mittel bleibt (9,26 gegen 9,27), das **95. Perzentil verdoppelt sich** (28,7 → 54,3 min): der Vorrang verlagert, er spart nicht. |
 | **Wie viele Spuren spart das Terminsystem?** | Für „95 % warten höchstens 15 min“: 500 / 700 / 900 Lkw brauchen ohne Terminsystem 4 / 6 / 7 Spuren, mit Terminsystem 3 / 4 / 4 (bei 900 Lkw 36,8 min Verschiebung, 4 % ohne Fenster); Messreihe über 200 Tage, die App rechnet je Punkt nur 50 Tage und zeigt bei 700 Lkw ohne Terminsystem 5 statt 6 Spuren, weil das 95. Perzentil dort dicht an der 15-min-Schwelle liegt. |
 | **Was, wenn die Lkw unpünktlich sind?** | Das Terminsystem hält bis σ ≈ 90 min (drei Fensterlängen); erst dort ist der Unterschied weg, weil die Verspätung die Spitzen auch ohne Termine verschmiert. |
-| **Was ändert nichts?** | Fensterlänge 10 bis 120 min bei gleicher relativer Kapazität: Wartezeit 1,3 bis 1,4 min. Ein größerer Variationskoeffizient der Bearbeitung erhöht die Wartezeit mit Terminsystem (cv 1,5: 2,9 statt 1,4 min). Ohne Spitzen bringt das Terminsystem nichts. |
+| **Was ändert nichts?** | Fensterlänge 10 bis 120 min bei gleicher relativer Kapazität: Wartezeit 1,3 bis 1,4 min. Ein größerer Variationskoeffizient der Bearbeitung erhöht die Wartezeit mit Terminsystem (cv 1,5: 2,9 statt 1,4 min). |
+| **Und ohne Stoßzeiten?** | 4 Spuren, 0 % in Stoßzeiten, alle buchen, Wartezeit ohne gegen mit Terminsystem im Mittel über 200 Tage: bei 68 % Auslastung (650 Lkw, Fenster 90 %) kein klarer Unterschied (0,61 gegen 0,60 min), bei 89 % (Lkw-Zahl und Fenster wie „Voller Tag“) 2,9 gegen 2,6 min, bei 99 % (950 Lkw, Fenster 90 %) 10,1 gegen 6,8 min. |
 | **Presets** | Eine gemeinsame Tages-Nummer (Seed 289) für alle fünf; jede Kennzahl zwischen dem 10. und 90. Perzentil der Grundgesamtheit. Von 500 Seeds erfüllen 215 alle fünf Geschichten. |
 
 ## Ehrliche Grenzen
@@ -67,7 +68,7 @@ nennt deshalb im Hilfetext die mittlere Auslastung, und das Preset „Ruhiger Ta
 **Zwei Modellfehler der ersten Fassung, in der Messreihe gefunden.** (1) Die Buchung erlaubte Fenster hinter Betriebsschluss; das ergab Verschiebungen von 500 min und scheinbar gesparte Spuren. Jetzt gibt es keine Fenster jenseits des
 Tages, wer keins findet, kommt wie ohne Termin. (2) Die Verschiebung wurde gegen die Fenstermitte gemessen und enthielt so rund 7 min Rundungsanteil auch ohne jede Verschiebung; jetzt gegen das Wunschfenster.
 
-**Der Vorrang verlagert, er spart nicht.** Der Erhaltungssatz (bei gleichen Bearbeitungszeiten bleibt das Mittel über alle Lkw gleich, exakt für eine Spur, bei mehreren Spuren nur näherungsweise: in den Presets weicht es um weniger als 0,3 % ab) ist als Test eingebaut. Dass das 95. Perzentil dabei **steigt**, hatte der Plan nicht genannt; die App
+**Der Vorrang verlagert, er spart nicht.** Der Erhaltungssatz ist als Test eingebaut: Die Bearbeitungszeit hängt nicht vom Termin ab und die Regel sieht sie nicht, deshalb ist der Erwartungswert der mittleren Wartezeit über alle Lkw mit und ohne Vorrang gleich, auch bei mehreren Spuren. An einem einzelnen Tag kann das Mittel trotzdem abweichen (sicher dasselbe ist es dort nur bei gleichen Bearbeitungszeiten aller Lkw): im Preset „Niedrige Quote“ am gezeigten Tag 9,06 statt 9,26 min, im Mittel über 200 Tage 9,265 gegen 9,273 min. Dass das 95. Perzentil dabei **steigt**, hatte der Plan nicht genannt; die App
 zeigt es bei der Regel Vorrang, und die Bedingte Meldung nennt beide Klassen.
 
 **Gemeinsame Zufallszahlen und Buchungsreihenfolge.** Alle Regeln laufen auf denselben Zufallszahlen je Tag, die Buchungsreihenfolge ist zufällig und für alle Regeln gleich; sonst entstünde ein Scheinvorteil (Lehre aus der Reefer-Demo).
@@ -77,7 +78,7 @@ im Test (sie werden nicht aus dem Code gelesen).
 
 ## Tests
 
-`python -m pytest tests/ -v` – 192 Tests, rund 3 Minuten. Zusammensetzung:
+`python -m pytest tests/ -v` – 201 Tests, rund 3 bis 7 Minuten. Zusammensetzung:
 
 - **Theorie und Rechnung:** die Warteschlange gegen Erlang C (M/M/c) und die M/M/1-Formel, gegen eine **unabhängige Ereignisliste** auf 50 Zufallstagen, Vorrang = FIFO bitgleich bei nur einer Klasse, Vorrang bedient nie einen Lkw ohne Termin, solange einer mit Termin wartet,
   Erhaltungssatz, von Hand gerechnete Fälle.
@@ -88,10 +89,7 @@ im Test (sie werden nicht aus dem Code gelesen).
 - **PDF:** Inhalt Zelle für Zelle, genaue Sonderzeichen (fpdf2 stürzt bei „–“, „€“, „σ“ und Emoji ab), Randfälle.
 - **End-to-End (AppTest):** Skelett und Footer, jedes Preset, Permalink, alle Regler an Min und Max, die bedingte Meldung in allen Zuständen, Urteil in allen Zuständen, gesparte Spuren, Vergleichstabelle, PDF, Texte.
 
-Zusätzlich wurde jedes Modul mit einem **Mutationstest** (absichtlich eingebauten Fehlern) geprüft (`tools/mutation_check.py`, 93 Mutanten, mit Zeitgrenze je Mutant). Der erste Lauf fand 84; von den neun Überlebenden waren sechs echte Lücken der Tests (Randwerte 0 und 100 % Stoßzeiten, ein einzelner Lkw,
-die Fehlermeldung bei nicht positiver Bearbeitungszeit, der Satz der Quotenmeldung, die Grenze von genau einer Minute im Preset „Ruhiger Tag“, die Beschriftung kleiner Anteile in der Verteilung); sie sind geschlossen und
-erneut geprüft. Drei Überlebende sind **gleichwertig**: die Klarheitsschwelle und die Fünf-Prozent-Grenze des Vorrang-Kriteriums genau auf einer Gleitkommagrenze, und eine Schutzbedingung im PDF, die bei Buchungsquoten ab 20 %
-nie auslöst (es gibt dann immer Lkw mit Termin).
+`tools/mutation_check.py` ist ein Werkzeug für einen Mutationstest (absichtlich eingebaute Fehler) aus einem früheren Stand; es gehört nicht zur Testsuite.
 
 ## Dateistruktur
 

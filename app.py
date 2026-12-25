@@ -79,11 +79,11 @@ Am Gate eines Containerterminals fertigen mehrere Spuren die Lkw ab. In den Sto�
 
 st.caption("🎯 Schnellstart – ein Beispielszenario laden:")
 PRESET_HELP = {
-    "Ruhiger Tag": "Kaum Schlange: das Terminsystem bringt nichts und kostet nur Verschiebung.",
+    "Ruhiger Tag": "Kaum Schlange: das Terminsystem spart nur Sekunden (mittlere Wartezeit über 200 Tage 0,31 auf 0,26 min) und kostet 0,1 min Verschiebung.",
     "Stoßzeit": "Die Spitzen überlasten das Gate: das Terminsystem glättet sie und senkt die Wartezeit stark, gegen eine Verschiebung von rund zehn Minuten.",
     "Niedrige Quote": "Nur 60 % buchen: in der gemeinsamen Schlange bleibt fast alles beim Alten, der Vorrang verteilt die Wartezeit nur um (Termininhaber kurz, die anderen lang).",
-    "Fenster zu weit": "Die Fenster sind weiter als das Gate: sie lassen die Spitze durch und bringen kaum etwas.",
-    "Voller Tag": "Volle Auslastung: ohne Termine bricht das Gate zusammen, mit Terminen bleibt es hinnehmbar, aber die Verschiebung wird groß.",
+    "Fenster zu weit": "Die Fenster sind weiter als das Gate: sie lassen die Spitze durch (mittlere Wartezeit über 200 Tage 9,9 auf 7,3 min, bei 90 % Fensterkapazität wären es 1,5 min).",
+    "Voller Tag": "89 % Auslastung: die mittlere Wartezeit sinkt mit Terminen von 30 auf 5 min (über 200 Tage), aber die Verschiebung steigt auf 18 min.",
 }
 # Je Zeile drei Schaltflächen: bei fünf in einer Zeile werden die Namen in schmalen Fenstern abgeschnitten.
 preset_names = list(C.PRESETS.keys())
@@ -113,7 +113,7 @@ with st.sidebar:
                             "(mittlere Auslastung ab etwa 60 %).")
     service = st.slider("Bearbeitung je Lkw (min)", *bounds("service_slider"), key="service_slider", help="Mittlere Zeit am Gate (lognormal verteilt, Variationskoeffizient 0,6).")
     peak_pct = st.slider("Anteil in Stoßzeiten (%)", *bounds("peak_slider"), step=C.PEAK_PCT_STEP, format="%d%%", key="peak_slider",
-                         help="Anteil der Lkw, die eine von zwei Stoßzeiten wünschen (Schichtwechsel); der Rest kommt gleichverteilt. Ohne Spitzen gibt es nichts zu glätten.")
+                         help="Anteil der Lkw, die eine von zwei Stoßzeiten wünschen (Schichtwechsel); der Rest kommt gleichverteilt. Ohne Spitzen gibt es bei mäßiger Auslastung kaum etwas zu glätten.")
     cap_pct = st.slider("Fensterkapazität (% der Gate-Kapazität)", *bounds("cap_slider"), step=C.CAP_PCT_STEP, format="%d%%", key="cap_slider",
                         help=f"Lkw je 30-min-Fenster in Prozent dessen, was das Gate in 30 min schafft; jetzt {cap_now} Lkw je Fenster. Um 90 bis 100 % wirkt das Terminsystem am besten.")
     share_pct = st.slider("Buchungsquote (%)", *bounds("share_slider"), step=C.SHARE_PCT_STEP, format="%d%%", key="share_slider",
@@ -305,10 +305,11 @@ die **Verspätung** streut mit σ um den Wunschzeitpunkt.
 Kapazität des Gates und schiebt den Überschuss in ruhigere Fenster: die Wartezeit wandert vom Gate zur Wunschzeit der Buchenden. Das kostet Verschiebung.
 
 **Warum die Buchungsquote zählt.** Buchen nur einige, bleibt die Spitze der Lkw ohne Termin, und alle stehen in derselben Schlange: die Wartezeit sinkt kaum. Ein **Vorrang** für Termininhaber senkt
-deren Wartezeit stark, aber nicht das Mittel über alle (bei gleichen Bearbeitungszeiten gilt ein Erhaltungssatz, bei mehreren Spuren nur näherungsweise: in den Presets weicht das Mittel um weniger als 0,3 % ab): die Lkw ohne Termin warten entsprechend länger. Das ist ein Anreiz zu buchen, keine
+deren Wartezeit stark, aber nicht das Mittel über alle: Die Bearbeitungszeit hängt nicht vom Termin ab, deshalb ist der Erwartungswert der mittleren Wartezeit über alle Lkw derselbe wie ohne Vorrang (Erhaltungssatz). An einem einzelnen Tag
+kann das Mittel abweichen, weil jeder Lkw seine eigene Bearbeitungszeit behält: im Preset „Niedrige Quote“ am gezeigten Tag 9,1 statt 9,3 min, im Mittel über 200 Tage 9,26 gegen 9,27 min. Die Lkw ohne Termin warten entsprechend länger. Das ist ein Anreiz zu buchen, keine
 Einsparung.
 
-**Warum die Auslastung zählt.** Bei ruhigem Tag (niedrige mittlere Auslastung) gibt es keine Schlange, die ein Terminsystem glätten könnte: es kostet dann nur Verschiebung.
+**Warum die Auslastung zählt.** Bei ruhigem Tag (niedrige mittlere Auslastung) gibt es kaum eine Schlange, die ein Terminsystem glätten könnte: im Preset „Ruhiger Tag“ sinkt die mittlere Wartezeit über 200 Tage nur von 0,31 auf 0,26 min.
 
 **Stichprobe, Verteilung und Urteil.** Die Stichprobe stellt Ihre Einstellungen auf 100 Tage (Seeds 0 bis 99, nicht Ihr Seed) nach. Ein Unterschied gilt als klar, wenn er mehr als zwei
 Standardfehler der gepaarten Differenz beträgt. Die Verteilung zeigt, an wie vielen Tagen eine Regel weniger, gleich viel oder mehr Wartezeit hat.
@@ -362,8 +363,8 @@ mit $U_j \sim \mathcal U(0,1)$; ohne Fenster wie frei.
 Buchungsquote $b$) kommen in zufälliger Reihenfolge; Lkw $j$ mit Wunschfenster $w(j) = \min(\lfloor w_j / 30 \rfloor, 23)$ erhält das Fenster $k$ mit freiem Platz und kleinstem $|k - w(j)|$ (bei Gleichstand das frühere).
 Findet er keins, bleibt er ohne Fenster. **Verschiebung** $V = \frac{30}{|B|} \sum_{j \in B} |k_j - w(j)|$ über die Buchenden $B$.
 
-**Vorrang.** Wird eine Spur zur Zeit $t$ frei, wählt sie unter den bereits angekommenen Lkw den mit Termin und kleinster Ankunftszeit, sonst den ohne (nicht unterbrechend). Für klassenunabhängige
-Bearbeitungszeiten gilt der Erhaltungssatz: das Mittel der Wartezeit über alle Lkw ist gleich dem bei FIFO (exakt für eine Spur, bei mehreren Spuren und lognormaler Bearbeitung nur näherungsweise).
+**Vorrang.** Wird eine Spur zur Zeit $t$ frei, wählt sie unter den bereits angekommenen Lkw den mit Termin und kleinster Ankunftszeit, sonst den ohne (nicht unterbrechend). Die Bearbeitungszeiten sind
+unabhängig vom Termin und für die Regel nicht sichtbar, deshalb gilt der Erhaltungssatz: der Erwartungswert der mittleren Wartezeit über alle Lkw ist gleich dem bei FIFO, auch bei mehreren Spuren. An einem einzelnen Tag ist das Mittel nur bei gleichen Bearbeitungszeiten aller Lkw sicher dasselbe.
 
 **Kennzahlen.** Mittlere Wartezeit $\bar W$, 95. Perzentil $W_{(\lfloor 0{,}95 n \rfloor)}$, Anteil mit $W_j > 15$ min, Verschiebung $V$; Auslastung $\rho = \sum_j s_j / (c \cdot 720)$. Gate-Kapazität je Fenster $30 c / \bar s$.
 

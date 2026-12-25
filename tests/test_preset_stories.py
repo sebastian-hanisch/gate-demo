@@ -67,3 +67,24 @@ def test_the_population_reproduces_the_messreihe():
     assert E.mean_of(half, C.RULE_PRIO, "mean_unbooked") == pytest.approx(21.69, abs=0.02)
     full = population("Voller Tag")
     assert E.mean_of(full, C.RULE_FREE) == pytest.approx(30.15, abs=0.02) and E.mean_of(full, C.RULE_SHARED) == pytest.approx(5.01, abs=0.01)
+
+
+def test_priority_mean_wait_differs_on_the_shown_day_but_hardly_over_the_population():
+    """Zahlen in App und README zum Preset „Niedrige Quote“: am gezeigten Tag 9,3 gegen 9,1 min, über 200 Tage 9,27 gegen 9,26 min."""
+    name = "Niedrige Quote"
+    p = params(name)
+    shown = E.run_rules(p, E.make_day(p, C.PRESETS[name]["seed"]))
+    shared, prio = (E.outcome_of(shown, k).m.mean for k in (C.RULE_SHARED, C.RULE_PRIO))
+    assert shared == pytest.approx(9.26, abs=0.005) and prio == pytest.approx(9.06, abs=0.005)
+    rows = population(name)
+    means = [sum(E.values(rows, k)) / len(rows) for k in (C.RULE_SHARED, C.RULE_PRIO)]
+    assert means[0] == pytest.approx(9.273, abs=0.001) and means[1] == pytest.approx(9.265, abs=0.001)
+
+
+@pytest.mark.parametrize("trucks,cap,free,appointment", [(650, 90, 0.61, 0.60), (850, 100, 2.9, 2.6), (950, 90, 10.1, 6.8)])
+def test_without_peaks_the_appointment_system_helps_only_at_high_utilisation(trucks, cap, free, appointment):
+    """Zahlen in der README („Und ohne Stoßzeiten?“): 4 Spuren, 0 % in Stoßzeiten, 200 Tage."""
+    rows = E.sample(E.Params(4, trucks, 3, 0, cap, 100, 10), POPULATION)
+    got_free = sum(E.values(rows, C.RULE_FREE)) / len(rows)
+    got = sum(E.values(rows, C.RULE_SHARED)) / len(rows)
+    assert got_free == pytest.approx(free, abs=0.05) and got == pytest.approx(appointment, abs=0.05)

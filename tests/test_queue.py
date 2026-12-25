@@ -49,7 +49,7 @@ def test_single_lane_matches_the_mm1_formula():
 
 
 def test_priority_with_equal_service_times_keeps_the_overall_mean_wait():
-    """Erhaltungssatz: bei klassenunabhängiger Bearbeitungszeit ändert ein nicht unterbrechender Vorrang das Mittel über alle Lkw nicht (Mehrspur: näherungsweise)."""
+    """Erhaltungssatz: bei klassenunabhängiger Bearbeitungszeit ändert ein nicht unterbrechender Vorrang den Erwartungswert des Mittels über alle Lkw nicht (auch bei mehreren Spuren)."""
     rng = random.Random(5)
     n, c = 40000, 3
     t, arrive, service, booked = 0.0, [], [], []
@@ -64,6 +64,22 @@ def test_priority_with_equal_service_times_keeps_the_overall_mean_wait():
     wb = statistics.fmean(w for w, b in zip(prio, booked) if b)
     wu = statistics.fmean(w for w, b in zip(prio, booked) if not b)
     assert wb < 0.5 * fifo < wu / 1.5                                              # die Wartezeit wandert zu den Lkw ohne Termin
+
+
+@pytest.mark.parametrize("lanes", [1, 2, 4, 6])
+def test_with_equal_service_times_priority_never_changes_the_mean_wait(lanes):
+    day = S.make_day(3, 400, 50, 3.0)
+    service = [3.0] * day.n
+    booked = [b < 0.6 for b in day.booker]
+    arrive = S.free_arrivals(day, 10)
+    assert statistics.fmean(Q.waits_priority(arrive, service, booked, lanes)) == pytest.approx(statistics.fmean(Q.waits_fifo(arrive, service, lanes)), abs=1e-9)
+
+
+def test_with_unequal_service_times_a_single_day_may_differ_even_with_one_lane():
+    arrive, service = [0.0, 0.1, 0.2], [5.0, 5.0, 1.0]
+    fifo = Q.waits_fifo(arrive, service, 1)
+    prio = Q.waits_priority(arrive, service, [False, False, True], 1)
+    assert statistics.fmean(prio) < statistics.fmean(fifo) - 1.0
 
 
 # ---------------------------------------------------------------------------------------------------

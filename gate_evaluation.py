@@ -281,7 +281,7 @@ def diagnose(outcomes, p):
 def diagnosis_text(d, p):
     """Die bedingte Meldung als Satz ohne Emoji (die App setzt je nach Art ein Zeichen davor, das PDF nicht)."""
     if d.kind == "calm":
-        return (f"Kaum Schlange: bei freier Anfahrt warten die Lkw im Mittel nur {d.free_mean:.1f} min (Auslastung {utilisation_of(p) * 100:.0f} %). Ein Terminsystem bringt hier nichts und kostet "
+        return (f"Kaum Schlange: bei freier Anfahrt warten die Lkw im Mittel nur {d.free_mean:.1f} min (Auslastung {utilisation_of(p) * 100:.0f} %). Mehr als diese {d.free_mean:.1f} min kann ein Terminsystem hier nicht sparen; es kostet "
                 f"{d.shift:.1f} min Verschiebung. Mehr Lkw pro Tag oder weniger Spuren machen die Spitzen zum Problem.")
     if d.kind == "overload":
         return (f"Die Fenster reichen nicht für alle: {d.nofit_share * 100:.0f} % der Buchenden finden kein Fenster und kommen wie ohne Termin. Mit Terminsystem warten die Lkw im Mittel {d.shared_mean:.1f} min "
@@ -289,7 +289,7 @@ def diagnosis_text(d, p):
     if d.kind == "quota":
         s = f"Nur {p.share_pct} % buchen: die Lkw ohne Termin halten die Spitze, mit Terminsystem bleiben {d.shared_mean:.1f} von {d.free_mean:.1f} min Wartezeit."
         if d.prio_booked is not None and d.prio_unbooked is not None:
-            s += f" Mit Vorrang warten die Termininhaber {d.prio_booked:.1f} min, die Lkw ohne Termin {d.prio_unbooked:.1f} min: der Vorrang verlagert die Wartezeit, das Mittel über alle bleibt."
+            s += f" Mit Vorrang warten die Termininhaber {d.prio_booked:.1f} min, die Lkw ohne Termin {d.prio_unbooked:.1f} min: der Vorrang verlagert die Wartezeit, das Mittel über alle bleibt im Erwartungswert gleich."
         return s
     if d.kind == "wide":
         return (f"Die Fenster lassen die Spitze durch: mit Terminsystem warten die Lkw noch {d.shared_mean:.1f} min im Mittel statt {d.free_mean:.1f} min ({d.shift:.1f} min Verschiebung). "
